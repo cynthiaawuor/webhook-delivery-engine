@@ -3,9 +3,12 @@ interface WebhookEvent {
   type: string;
   payload: unknown;
   endpoint: string;
-  attempts: number;
+  attemptCount: number;
   status: "delivered" | "failed";
 }
+
+const timeDelays = [0, 1, 5, 30, 120];
+
 export const deliveryService = async (event: WebhookEvent) => {
   const { payload, endpoint, id } = event;
   try {
@@ -29,13 +32,13 @@ export const deliveryService = async (event: WebhookEvent) => {
   }
 };
 
-const timeDelays = [0, 1, 5, 30, 120];
 export const nextAttempt = (event: WebhookEvent) => {
-  event.attempts += 1;
-  if (event.attempts >= 5) {
+  const nextAttemptCount = event.attemptCount++;
+  if (nextAttemptCount >= 5) {
     event.status = "failed";
     return;
   }
-  const delay = timeDelays[event.attempts - 1]! * 1000;
-  return Date.now() + delay;
+  const delay = timeDelays[nextAttemptCount]! * 60000;
+  const attemptTime = Date.now() + delay;
+  return Math.floor(attemptTime / 1000);
 };
